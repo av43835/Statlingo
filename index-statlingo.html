@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>StatLingo · Learn STA 301 one bite at a time</title>
+<meta name="description" content="A gamified study app for STA 301 Intro to Data Science: R code, probability, regression, bootstrap, p-values and more.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23e07a1f'/><text x='50' y='68' font-size='56' text-anchor='middle' fill='white' font-family='Georgia'>σ</text></svg>">
+<style>
+:root{
+  --orange:#e07a1f; --orange-d:#b85f0f; --cream:#fff8f0; --ink:#2b2420; --muted:#7a6e66;
+  --green:#3fae49; --green-d:#2e8a37; --green-bg:#e6f6e7; --red:#e5484d; --red-d:#b8343a; --red-bg:#fdeaea;
+  --blue:#2f7fd8; --blue-d:#1f5fa8; --gold:#f4b400; --line:#ece2d8; --card:#fff; --lock:#d9d2cb;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:"Nunito","Segoe UI",system-ui,-apple-system,sans-serif;background:var(--cream);color:var(--ink);font-size:17px}
+button{font-family:inherit;cursor:pointer}
+code,.mono{font-family:"JetBrains Mono","SFMono-Regular",Consolas,monospace;font-size:.88em}
+code{background:#f3e9df;padding:1px 6px;border-radius:6px}
+.app{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.screen{display:none;flex:1;flex-direction:column}
+.screen.active{display:flex}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:5;background:var(--cream);display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:2px solid var(--line)}
+.brand{font-weight:900;font-size:22px;color:var(--orange);letter-spacing:-.5px;display:flex;align-items:center;gap:8px}
+.brand .sig{width:32px;height:32px;border-radius:50%;background:var(--orange);color:#fff;display:grid;place-items:center;font-family:Georgia,serif;font-size:20px}
+.stats{display:flex;gap:14px;font-weight:800}
+.stat{display:flex;align-items:center;gap:4px}
+.stat.streak{color:var(--orange)} .stat.xp{color:var(--blue)} .stat.gem{color:var(--gold)}
+
+/* home */
+.hero{margin:18px;padding:18px;border-radius:20px;background:linear-gradient(135deg,var(--orange),#f19a43);color:#fff;display:flex;gap:14px;align-items:center;box-shadow:0 4px 0 var(--orange-d)}
+.mascot{flex:none;width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;position:relative;box-shadow:inset 0 -4px 0 #f1e3d4}
+.mascot .face{font-family:Georgia,serif;font-size:34px;color:var(--orange);line-height:1}
+.mascot .eyes{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:12px}
+.mascot .eyes i{width:7px;height:7px;background:var(--ink);border-radius:50%;display:block}
+.mascot.big{width:110px;height:110px}
+.mascot.big .face{font-size:58px}
+.mascot.big .eyes{top:26px;gap:20px}
+.mascot.big .eyes i{width:11px;height:11px}
+.mascot.happy{animation:bounce .6s ease}
+@keyframes bounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-12px)}}
+.hero h2{margin:0 0 4px;font-size:19px}
+.hero p{margin:0;font-size:14px;opacity:.95}
+.goal{margin:0 18px 6px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 14px}
+.goal .row{display:flex;justify-content:space-between;font-weight:800;font-size:14px;margin-bottom:6px}
+.bar{height:12px;background:#efe6dd;border-radius:99px;overflow:hidden}
+.bar>span{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .4s}
+.quick{display:flex;gap:10px;margin:12px 18px 0}
+.quick button{flex:1;border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 6px;font-weight:800;font-size:13px;color:var(--ink);box-shadow:0 3px 0 var(--line)}
+.quick button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.quick button .ic{display:block;font-size:22px;margin-bottom:2px}
+.quick button:disabled{opacity:.45}
+
+.path{padding:16px 0 120px;position:relative}
+.unit-label{margin:22px 18px 8px;padding:12px 16px;border-radius:14px;color:#fff;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+.unit-label small{display:block;font-weight:600;opacity:.9;font-size:12px}
+.node-row{display:flex;justify-content:center;margin:48px 0 10px}
+.node{width:76px;height:70px;border-radius:50%;border:none;font-size:30px;color:#fff;position:relative;transition:transform .1s}
+.node:active{transform:translateY(4px)}
+.node .crowns{position:absolute;bottom:-8px;right:-6px;background:#fff;border-radius:99px;font-size:12px;padding:1px 6px;color:var(--ink);font-weight:900;border:2px solid var(--line)}
+.node.locked{background:var(--lock)!important;box-shadow:0 6px 0 #bdb4ab!important;color:#8b827a}
+.node.current::before{content:"START";position:absolute;top:-34px;left:50%;transform:translateX(-50%);background:#fff;color:var(--orange);border:2px solid var(--line);font-size:12px;font-weight:900;padding:4px 10px;border-radius:10px;animation:float 1.6s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-5px)}}
+.node-title{text-align:center;font-weight:800;font-size:13px;color:var(--muted);margin-top:8px}
+
+/* sheet */
+.backdrop{position:fixed;inset:0;background:rgba(43,36,32,.45);display:none;z-index:20;align-items:flex-end;justify-content:center}
+.backdrop.show{display:flex}
+.sheet{background:#fff;width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));animation:up .25s ease}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.sheet h3{margin:0 0 2px;font-size:22px}
+.sheet .sub{color:var(--muted);font-weight:700;font-size:14px;margin-bottom:14px}
+.sheet .meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{background:#f6efe8;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:800;color:var(--muted)}
+.btn{display:block;width:100%;border:none;border-radius:16px;padding:15px;font-weight:900;font-size:16px;letter-spacing:.5px;text-transform:uppercase;color:#fff;background:var(--orange);box-shadow:0 4px 0 var(--orange-d);margin-top:10px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--orange-d)}
+.btn.green{background:var(--green);box-shadow:0 4px 0 var(--green-d)}
+.btn.red{background:var(--red);box-shadow:0 4px 0 var(--red-d)}
+.btn.blue{background:var(--blue);box-shadow:0 4px 0 var(--blue-d)}
+.btn.ghost{background:#fff;color:var(--muted);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.btn:disabled{background:#e5ddd5;box-shadow:0 4px 0 #cfc6bd;color:#a39a91;cursor:not-allowed}
+
+/* learn */
+.learn-wrap{padding:18px;flex:1;display:flex;flex-direction:column}
+.learn-card{background:#fff;border:2px solid var(--line);border-radius:20px;padding:22px;flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;box-shadow:0 4px 0 var(--line)}
+.learn-card .num{font-weight:900;color:var(--orange);font-size:14px;letter-spacing:1px}
+.learn-card .tip{font-size:20px;line-height:1.5}
+.dots{display:flex;gap:6px;justify-content:center;margin:14px 0 4px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--lock)}
+.dots i.on{background:var(--orange)}
+
+/* lesson */
+.lesson-top{display:flex;align-items:center;gap:12px;padding:16px 18px}
+.x{background:none;border:none;font-size:26px;color:var(--muted);padding:0 4px;line-height:1}
+.progress{flex:1;height:16px;background:#efe6dd;border-radius:99px;overflow:hidden}
+.progress span{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .35s;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08)}
+.hearts{font-weight:900;color:var(--red);display:flex;align-items:center;gap:4px;min-width:42px;justify-content:flex-end}
+.hearts.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.q-wrap{padding:6px 20px 20px;flex:1}
+.q-kind{font-weight:900;font-size:13px;letter-spacing:1px;color:var(--blue);text-transform:uppercase;margin-bottom:8px}
+.q-text{font-size:21px;font-weight:800;line-height:1.35;margin:0 0 16px;white-space:pre-line}
+.codebox{background:#2b2420;color:#f8e9d8;border-radius:14px;padding:14px 16px;margin-bottom:18px;white-space:pre;overflow-x:auto;font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;line-height:1.55}
+.codebox .blank{display:inline-block;min-width:56px;border-bottom:3px solid var(--gold);color:var(--gold);text-align:center;font-weight:700}
+.codebox .blank.filled{background:rgba(244,180,0,.15);border-radius:4px 4px 0 0;padding:0 4px}
+.combo{position:absolute;right:20px;margin-top:-6px;font-weight:900;color:var(--orange);font-size:14px}
+.options{display:grid;gap:10px}
+.opt{text-align:left;background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 16px;font-size:16px;font-weight:700;color:var(--ink);box-shadow:0 4px 0 var(--line);display:flex;gap:12px;align-items:center;transition:background .1s}
+.opt .k{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;color:var(--muted);font-weight:900}
+.opt.code-opt{font-family:"JetBrains Mono",Consolas,monospace;font-size:15px}
+.opt.sel{border-color:var(--blue);background:#eaf3fd;box-shadow:0 4px 0 #b5d3f3}
+.opt.sel .k{border-color:var(--blue);color:var(--blue)}
+.opt.right{border-color:var(--green);background:var(--green-bg);box-shadow:0 4px 0 #a9dcae}
+.opt.wrong{border-color:var(--red);background:var(--red-bg);box-shadow:0 4px 0 #f2b8ba}
+.opt:disabled{cursor:default}
+.footer{position:sticky;bottom:0;padding:14px 20px calc(16px + env(safe-area-inset-bottom));border-top:2px solid var(--line);background:var(--cream)}
+.footer.ok{background:var(--green-bg);border-color:#bfe5c2}
+.footer.bad{background:var(--red-bg);border-color:#f5c7c9}
+.fb-title{font-weight:900;font-size:20px;display:flex;align-items:center;gap:8px}
+.footer.ok .fb-title{color:var(--green-d)} .footer.bad .fb-title{color:var(--red-d)}
+.fb-ans{font-weight:800;margin-top:4px;color:var(--red-d)}
+.fb-exp{margin-top:6px;font-size:15px;line-height:1.45;color:var(--ink)}
+.footer .btn{margin-top:12px}
+.redo-tag{display:inline-block;background:#fff3e2;color:var(--orange-d);font-weight:900;font-size:12px;padding:3px 8px;border-radius:8px;margin-bottom:8px}
+
+/* result */
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px;text-align:center}
+.center h1{font-size:30px;margin:18px 0 6px;color:var(--orange)}
+.center p{color:var(--muted);font-weight:700;margin:0 0 20px}
+.tiles{display:flex;gap:10px;width:100%;margin-bottom:18px}
+.tile{flex:1;border-radius:16px;border:2px solid;overflow:hidden;background:#fff}
+.tile .lab{color:#fff;font-weight:900;font-size:12px;padding:5px;letter-spacing:.5px;text-transform:uppercase}
+.tile .val{font-weight:900;font-size:22px;padding:12px 4px}
+.tile.t1{border-color:var(--gold)} .tile.t1 .lab{background:var(--gold)} .tile.t1 .val{color:#b98800}
+.tile.t2{border-color:var(--green)} .tile.t2 .lab{background:var(--green)} .tile.t2 .val{color:var(--green-d)}
+.tile.t3{border-color:var(--blue)} .tile.t3 .lab{background:var(--blue)} .tile.t3 .val{color:var(--blue-d)}
+.center .btn{max-width:420px}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:10px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+
+/* profile */
+.page{padding:18px 18px 110px}
+.page h2{margin:6px 0 14px}
+.card{background:#fff;border:2px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini{border:2px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center}
+.mini .big{font-size:22px;font-weight:900;line-height:1}
+.mini small{color:var(--muted);font-weight:700;font-size:12px}
+.ulist .u{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-weight:700;font-size:15px}
+.ulist .u:last-child{border:none}
+.badge{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:900;padding:3px 9px;border-radius:99px;background:#f6efe8;color:var(--muted)}
+.badge.gold{background:#fff4cc;color:#a77b00}
+.toggle{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-weight:700}
+.switch{width:50px;height:30px;border-radius:99px;background:var(--lock);border:none;position:relative;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.switch.on{background:var(--green)} .switch.on::after{left:23px}
+.small{color:var(--muted);font-size:13px;font-weight:600}
+
+/* bottom nav */
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;display:flex;background:#fff;border-top:2px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:10}
+.nav button{flex:1;background:none;border:none;font-size:24px;padding:4px;border-radius:12px;color:var(--muted);font-weight:800}
+.nav button small{display:block;font-size:11px}
+.nav button.on{color:var(--orange)}
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;font-size:14px;z-index:40;display:none}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HOME -->
+  <section class="screen active" id="home">
+    <div class="topbar">
+      <div class="brand"><span class="sig">σ</span>StatLingo</div>
+      <div class="stats">
+        <span class="stat streak" title="Day streak">🔥 <span id="sStreak">0</span></span>
+        <span class="stat xp" title="Total XP">⚡ <span id="sXP">0</span></span>
+      </div>
+    </div>
+    <div class="hero">
+      <div class="mascot" id="heroMascot"><div class="eyes"><i></i><i></i></div><span class="face" style="margin-top:14px">‿</span></div>
+      <div><h2 id="greet">Hey, data scientist!</h2><p id="heroMsg">Tap the glowing unit to start. Every lesson is about 2 minutes.</p></div>
+    </div>
+    <div class="goal">
+      <div class="row"><span>🎯 Daily goal</span><span id="goalTxt">0 / 30 XP</span></div>
+      <div class="bar"><span id="goalBar" style="width:0%"></span></div>
+    </div>
+    <div class="quick">
+      <button id="qMistakes"><span class="ic">🩹</span>Fix mistakes <span id="mCount"></span></button>
+      <button id="qMix"><span class="ic">🔀</span>Quick mix</button>
+      <button id="qFinal"><span class="ic">🏆</span>Final boss</button>
+    </div>
+    <div class="path" id="path"></div>
+  </section>
+
+  <!-- LEARN -->
+  <section class="screen" id="learn">
+    <div class="lesson-top"><button class="x" id="learnX" aria-label="Close">✕</button><strong id="learnTitle" style="flex:1"></strong></div>
+    <div class="learn-wrap">
+      <div class="learn-card">
+        <div class="num" id="learnNum"></div>
+        <div class="tip" id="learnTip"></div>
+      </div>
+      <div class="dots" id="learnDots"></div>
+      <button class="btn" id="learnNext">Next</button>
+    </div>
+  </section>
+
+  <!-- LESSON -->
+  <section class="screen" id="lesson">
+    <div class="lesson-top">
+      <button class="x" id="lessonX" aria-label="Quit">✕</button>
+      <div class="progress"><span id="prog" style="width:0%"></span></div>
+      <div class="hearts" id="hearts">❤️ 3</div>
+    </div>
+    <div class="q-wrap">
+      <div id="redoTag"></div>
+      <div class="q-kind" id="qKind"></div>
+      <div class="combo" id="combo"></div>
+      <p class="q-text" id="qText"></p>
+      <div id="qCode"></div>
+      <div class="options" id="opts"></div>
+    </div>
+    <div class="footer" id="footer">
+      <div id="fb"></div>
+      <button class="btn green" id="checkBtn" disabled>Check</button>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="screen" id="result">
+    <div class="center">
+      <div class="mascot big happy" id="resMascot"><div class="eyes"><i></i><i></i></div><span class="face" style="margin-top:28px">◡</span></div>
+      <h1 id="resTitle">Lesson complete!</h1>
+      <p id="resSub"></p>
+      <div class="tiles">
+        <div class="tile t1"><div class="lab">Total XP</div><div class="val" id="rXP">0</div></div>
+        <div class="tile t2"><div class="lab">Accuracy</div><div class="val" id="rAcc">0%</div></div>
+        <div class="tile t3"><div class="lab">Best combo</div><div class="val" id="rCombo">0</div></div>
+      </div>
+      <button class="btn" id="resBtn">Continue</button>
+      <button class="btn ghost" id="resRetry" style="display:none">Try again</button>
+    </div>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="screen" id="profile">
+    <div class="topbar"><div class="brand"><span class="sig">σ</span>Progress</div></div>
+    <div class="page">
+      <div class="card grid2">
+        <div class="mini"><span style="font-size:26px">🔥</span><div><div class="big" id="pStreak">0</div><small>day streak</small></div></div>
+        <div class="mini"><span style="font-size:26px">⚡</span><div><div class="big" id="pXP">0</div><small>total XP</small></div></div>
+        <div class="mini"><span style="font-size:26px">🎯</span><div><div class="big" id="pAcc">–</div><small>all-time accuracy</small></div></div>
+        <div class="mini"><span style="font-size:26px">👑</span><div><div class="big" id="pCrowns">0</div><small>crowns earned</small></div></div>
+      </div>
+      <div class="card">
+        <strong>Unit mastery</strong>
+        <div class="small" style="margin:4px 0 8px">Finish a unit 3 times to earn the gold crown 👑</div>
+        <div class="ulist" id="uList"></div>
+      </div>
+      <div class="card">
+        <strong>Settings</strong>
+        <div class="toggle"><span>Study mode: unlock every unit</span><button class="switch" id="swUnlock" aria-label="Unlock all"></button></div>
+        <div class="toggle"><span>Daily goal</span>
+          <select id="goalSel" style="font:inherit;font-weight:800;border:2px solid var(--line);border-radius:10px;padding:4px 8px;background:#fff">
+            <option value="20">20 XP · Casual</option><option value="30">30 XP · Regular</option><option value="50">50 XP · Serious</option><option value="100">100 XP · Exam week</option>
+          </select></div>
+        <button class="btn ghost" id="resetBtn" style="margin-top:14px">Reset progress</button>
+      </div>
+      <p class="small" style="text-align:center">StatLingo · Built for STA 301 (Intro to Data Science) at UT Austin McCombs.<br>R code follows the course's tidyverse + mosaic style.</p>
+    </div>
+  </section>
+
+  <nav class="nav" id="nav">
+    <button class="on" data-go="home">🏠<small>Learn</small></button>
+    <button data-go="profile">📊<small>Progress</small></button>
+  </nav>
+</div>
+
+<div class="backdrop" id="backdrop"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+// StatLingo question bank: STA 301 (Intro to Data Science, McCombs)
+// t: 'mc' multiple choice | 'code' fill-in-the-R-code | 'tf' true/false
+// a = index of the correct option in o
+const UNITS = [
+{
+  id: 'basics', icon: '🧱', title: 'R & Data Basics', sub: 'Lessons 1–2',
+  learn: [
+    'A <b>data frame</b> is a table: each <b>row is a case</b> (one observation) and each <b>column is a variable</b>.',
+    '<b>Numerical</b> variables are numbers you can average (income, age). <b>Categorical</b> variables are groups or labels (region, Yes/No).',
+    'Install a package once with <code>install.packages()</code>, but load it every session with <code>library()</code>.',
+    'A sample only tells you about the population if it is <b>representative</b>. A biased sampling method gives biased answers.'
+  ],
+  qs: [
+    {t:'mc', q:'In a data frame, what does each ROW represent?', o:['A variable','A case (one observation)','A summary statistic','A package'], a:1, e:'Rows are cases (for example, one customer or one patient). Columns are the variables measured on each case.'},
+    {t:'mc', q:'Which of these is a CATEGORICAL variable?', o:['Annual income','Credit card balance','Region (North, South, East, West)','Age in years'], a:2, e:'Region puts each case into a group or label. The others are numbers you could average, so they are numerical.'},
+    {t:'code', q:'Fill in the blank to load the tidyverse package for this session.', code:'___(tidyverse)', o:['install','library','load','require.packages'], a:1, e:'library() loads an installed package into your current R session. You only run install.packages() once.'},
+    {t:'tf', q:'You need to run install.packages("mosaic") every time you open RStudio.', o:['True','False'], a:1, e:'False. You install a package once, but you run library(mosaic) every new session.'},
+    {t:'mc', q:'What does head(Credit) show you?', o:['The first 6 rows of the data frame','The column names only','The mean of every column','The last row'], a:0, e:'head() prints the first 6 rows so you can quickly see what the data looks like.'},
+    {t:'mc', q:'In boot_mean = do(1000)*mean(~vol, data=resample(kroger)), what does the = sign do?', o:['Checks if two things are equal','Stores the result in an object called boot_mean','Prints the result','Deletes boot_mean'], a:1, e:'A single = (or <-) assigns the result to a named object so you can use it later. Testing equality uses == instead.'},
+    {t:'mc', q:'A gym surveys only people working out at 6 a.m. to estimate how often Austin residents exercise. What is the problem?', o:['The sample is too large','The sample is not representative (sampling bias)','There is no problem','The variable is categorical'], a:1, e:'People at the gym at 6 a.m. exercise more than typical residents, so the estimate will be biased upward. A bigger sample would not fix that.'},
+    {t:'mc', q:'What does nrow(Credit) return?', o:['The number of variables','The number of cases (rows)','The mean balance','The first row'], a:1, e:'nrow() counts rows, which is the number of cases. ncol() counts columns, which is the number of variables.'}
+  ]
+},
+{
+  id: 'prob', icon: '🎲', title: 'Counting & Probability', sub: 'Lesson 3 · xtabs',
+  learn: [
+    '<code>xtabs(~A + B, data = df)</code> makes a contingency table that counts every combo of two categorical variables.',
+    '<b>Marginal</b> P(A) is in the margins. <b>Joint</b> P(A, B) is inside the table. <b>Conditional</b> P(B | A) = P(A, B) / P(A).',
+    '<b>Addition rule:</b> P(A or B) = P(A) + P(B) − P(A, B). <b>Negation:</b> P(A) = 1 − P(not A).',
+    '<b>Independent</b> means P(A, B) = P(A) × P(B), and knowing A does not change the chance of B.'
+  ],
+  qs: [
+    {t:'code', q:'Make a contingency table of Treatment by Improved.', code:'___(~Treatment + Improved, data = Arthritis)', o:['table2','xtabs','prop','tally2'], a:1, e:'xtabs() with a formula ~A + B cross-tabulates two categorical variables.'},
+    {t:'mc', q:'Suppose 40 patients got the Treatment, and 20 of them had Marked improvement. What is P(Marked | Treated)?', o:['0.20','0.24','0.50','0.80'], a:2, e:'Given Treated means we only look at the 40 treated patients: 20 / 40 = 0.50.'},
+    {t:'mc', q:'Same study, 84 patients total. 20 were Treated AND Marked. What is the JOINT probability P(Treated, Marked)?', o:['20/40 ≈ 0.50','20/84 ≈ 0.24','40/84 ≈ 0.48','84/20'], a:1, e:'Joint means both happen, out of everyone: 20 / 84 ≈ 0.24.'},
+    {t:'mc', q:'P(A) = 0.4, P(B) = 0.3, P(A, B) = 0.1. What is P(A or B)?', o:['0.7','0.6','0.12','0.1'], a:1, e:'Addition rule: 0.4 + 0.3 − 0.1 = 0.6. You subtract the overlap so it is not counted twice.'},
+    {t:'mc', q:'P(rain tomorrow) = 0.35. What is P(no rain)?', o:['0.35','0.65','1.35','0.50'], a:1, e:'Negation rule: 1 − 0.35 = 0.65.'},
+    {t:'mc', q:'P(A) = 0.5, P(B) = 0.4, P(A, B) = 0.2. Are A and B independent?', o:['Yes, because 0.5 × 0.4 = 0.2','No, because 0.5 + 0.4 ≠ 0.2','No, because the joint probability is not 0','We cannot tell'], a:0, e:'Independence check: P(A) × P(B) = 0.5 × 0.4 = 0.20, which equals P(A, B). So they are independent.'},
+    {t:'tf', q:'If two events are mutually exclusive, their joint probability is 0.', o:['True','False'], a:0, e:'True. Mutually exclusive (disjoint) events cannot happen together, so P(A, B) = 0.'},
+    {t:'mc', q:'In xtabs(~Treatment + Improved, data=Arthritis) %>% prop.table(margin = 1), what does margin = 1 do?', o:['Divides each row by its row total (row proportions)','Divides each column by its column total','Divides everything by the grand total','Rounds to 1 decimal'], a:0, e:'margin = 1 means rows. Each row adds up to 1, which gives conditional proportions within each Treatment group.'},
+    {t:'mc', q:'P(B) = 0.6 and P(A | B) = 0.5. Use the multiplication rule to find P(A, B).', o:['1.1','0.3','0.83','0.1'], a:1, e:'P(A, B) = P(B) × P(A | B) = 0.6 × 0.5 = 0.3.'}
+  ]
+},
+{
+  id: 'plots', icon: '📊', title: 'Plots', sub: 'Lesson 4 · ggplot',
+  learn: [
+    '1 numerical → <b>histogram</b> <code>geom_histogram()</code>. 2 numerical → <b>scatter plot</b> <code>geom_point()</code>.',
+    'Numerical + categorical → <b>boxplot</b> <code>geom_boxplot()</code> or a faceted histogram. Over time → <code>geom_line()</code>.',
+    'Categorical counts → <code>geom_bar()</code>. Already-computed summaries by group → <code>geom_col()</code>.',
+    'Put <b>variables</b> inside <code>aes()</code>. Put fixed design choices like <code>color = "orange"</code> outside it. Add layers with <b>+</b>.'
+  ],
+  qs: [
+    {t:'mc', q:'You want to see the distribution of ONE numerical variable (customer ages). Which geom?', o:['geom_point()','geom_histogram()','geom_line()','geom_col()'], a:1, e:'A histogram shows the shape of one numerical variable: where values pile up and how spread out they are.'},
+    {t:'mc', q:'You want the relationship between TWO numerical variables (Income and Balance). Which geom?', o:['geom_point()','geom_bar()','geom_boxplot()','geom_histogram()'], a:0, e:'A scatter plot (geom_point) shows how two numerical variables move together.'},
+    {t:'mc', q:'Compare salaries (numerical) across departments (categorical). Best plot?', o:['Line graph','Boxplot','Scatter plot','Pie chart'], a:1, e:'Boxplots put the median, spread, and outliers of each group side by side.'},
+    {t:'mc', q:'You already calculated the average sales for each region in a summary table. Which geom draws bars of those values?', o:['geom_bar()','geom_col()','geom_histogram()','geom_point()'], a:1, e:'geom_col() uses a y value you give it. geom_bar() counts rows for you.'},
+    {t:'code', q:'Make a small histogram for each season.', code:'ggplot(medal) +\n  geom_histogram(aes(x = age)) +\n  facet_wrap(___season)', o:['~','$','=','%>%'], a:0, e:'facet_wrap() needs a tilde before the variable name: facet_wrap(~season).'},
+    {t:'code', q:'Which symbol adds layers INSIDE a ggplot?', code:'ggplot(Credit) ___\n  geom_point(aes(x = Income, y = Balance))', o:['%>%','+','&','~'], a:1, e:'ggplot layers are joined with +. The pipe %>% sends data INTO ggplot, but layers use +.'},
+    {t:'mc', q:'Why is color = "orange" OUTSIDE aes() here?\ngeom_point(aes(x = Income, y = Balance), color = "orange")', o:['It is a typo','It is a fixed design choice, not mapped to a variable','aes() cannot hold colors','It makes the plot faster'], a:1, e:'aes() is only for mapping variables in the data. Making every point orange is a design choice, so it goes outside aes().'},
+    {t:'mc', q:'You track a store\'s weekly sales over 52 weeks. Which geom?', o:['geom_line()','geom_boxplot()','geom_bar()','geom_histogram()'], a:0, e:'One numerical variable over a sequence (time) is a line graph.'}
+  ]
+},
+{
+  id: 'summ', icon: '🧮', title: 'Summaries', sub: 'Lesson 5 · mosaic',
+  learn: [
+    'mosaic shortcut: <code>mean(~age, data = medal)</code>. By group: <code>mean(age ~ sex, data = medal)</code>. The group goes to the RIGHT of ~.',
+    'Swap <code>mean</code> for <code>sd</code>, <code>median</code>, <code>IQR</code>, <code>min</code>, or <code>max</code>. Use <code>prop()</code> for categorical variables.',
+    '<code>favstats()</code> gives the five-number summary plus mean, sd, n, and missing values all at once.',
+    '<code>diffmean()</code> and <code>diffprop()</code> compute differences between two groups.'
+  ],
+  qs: [
+    {t:'code', q:'Find the mean age of all medal winners.', code:'mean(___, data = medal)', o:['age','~age','age~','"age"'], a:1, e:'mosaic syntax uses a formula with a tilde: mean(~age, data = medal).'},
+    {t:'code', q:'Find the mean age for EACH sex.', code:'mean(___, data = medal)', o:['~age + sex','sex ~ age','age ~ sex','~sex'], a:2, e:'The variable you summarize goes on the left, and the grouping variable goes on the right: age ~ sex.'},
+    {t:'mc', q:'Which function gives the min, Q1, median, Q3, max, mean, sd, n, and missing in one shot?', o:['summary_all()','favstats()','quantile()','prop()'], a:1, e:'favstats(~age, data = medal) gives all of these at once.'},
+    {t:'code', q:'Find the 85th percentile of age.', code:'quantile(~age, prob = ___, data = medal)', o:['85','0.85','.085','85%'], a:1, e:'Percentiles are written as proportions between 0 and 1, so the 85th percentile is prob = 0.85.'},
+    {t:'mc', q:'Which computes the difference in mean age between females and males?', o:['diffmean(age ~ sex, data = medal)','mean(age - sex, data = medal)','diffprop(age ~ sex, data = medal)','favstats(sex ~ age)'], a:0, e:'diffmean() returns the difference in group means. diffprop() is for proportions.'},
+    {t:'mc', q:'Incomes are right-skewed (a few huge earners). How do the mean and median compare?', o:['Mean > median','Mean < median','Always equal','Cannot tell'], a:0, e:'The few huge values pull the mean up, but the median stays in the middle. That is why median income is the more typical number.'},
+    {t:'mc', q:'IQR stands for interquartile range. How is it computed?', o:['max − min','Q3 − Q1','mean − median','sd × 2'], a:1, e:'IQR = Q3 − Q1, the spread of the middle 50% of the data. Outliers barely affect it.'},
+    {t:'mc', q:'prop(~sex, data = medal) is used for what kind of variable?', o:['Numerical','Categorical','Time series','Any variable'], a:1, e:'prop() gives the proportion of cases in a category, so it works on categorical variables.'}
+  ]
+},
+{
+  id: 'wrangle', icon: '🔧', title: 'Data Wrangling', sub: 'Lesson 6 · dplyr',
+  learn: [
+    '<code>filter()</code> keeps ROWS. <code>select()</code> keeps COLUMNS. <code>mutate()</code> makes new columns. <code>arrange()</code> sorts.',
+    '<code>group_by()</code> + <code>summarize()</code> = split the data into groups, then get one summary per group. <code>n()</code> counts rows.',
+    'In <code>filter()</code>: <code>==</code> equals, <code>!=</code> not equal, a comma means AND, <code>|</code> means OR.',
+    'Missing values: add <code>na.rm = TRUE</code> inside summaries, or drop them with <code>filter(!is.na(x))</code>.'
+  ],
+  qs: [
+    {t:'mc', q:'You want only the rows where sales > 100000. Which verb?', o:['select()','filter()','mutate()','arrange()'], a:1, e:'filter() keeps rows that pass a logical test. select() picks columns.'},
+    {t:'code', q:'Keep only rows from Asia.', code:'data %>%\n  filter(region ___ "Asia")', o:['=','==','<-','~'], a:1, e:'A double equals (==) tests equality. A single = would try to assign a value and throw an error.'},
+    {t:'code', q:'Add a profit column.', code:'data = data %>%\n  ___(profit = sales - costs)', o:['summarize','mutate','select','group_by'], a:1, e:'mutate() creates new columns or changes existing ones.'},
+    {t:'code', q:'Sort from HIGHEST to lowest profit.', code:'data %>%\n  arrange(___(profit))', o:['rev','desc','down','sort'], a:1, e:'arrange() sorts lowest to highest by default. Wrap the variable in desc() to sort descending.'},
+    {t:'code', q:'Count how many accounts are in each region.', code:'data %>%\n  group_by(region) %>%\n  summarize(accounts = ___)', o:['count()','n()','sum()','length'], a:1, e:'n() counts the number of rows in each group.'},
+    {t:'mc', q:'mean(sales) returns NA because some values are missing. How do you fix it?', o:['mean(sales, na.rm = TRUE)','mean(sales, NA = FALSE)','mean(!sales)','round(mean(sales))'], a:0, e:'na.rm = TRUE tells R to remove missing values before computing.'},
+    {t:'mc', q:'What does filter(month == "Feb" | month == "Mar") keep?', o:['Rows that are Feb AND Mar at the same time','Rows that are Feb OR Mar','No rows','All rows except Feb and Mar'], a:1, e:'The vertical bar | means OR. A row cannot be Feb and Mar at once, so you need OR here.'},
+    {t:'mc', q:'Inside filter(year == 2023, costs <= 1000), what does the comma mean?', o:['OR','AND','Next line','Nothing'], a:1, e:'Separating conditions with commas means every condition must be true: AND.'},
+    {t:'mc', q:'Which keeps only rows where sales is NOT missing?', o:['filter(is.na(sales))','filter(!is.na(sales))','select(!sales)','filter(sales != 0)'], a:1, e:'is.na() is TRUE for missing values. The ! flips it, so you keep the rows that are not missing.'}
+  ]
+},
+{
+  id: 'lm1', icon: '📈', title: 'Fitting Equations', sub: 'Lesson 7 · simple lm',
+  learn: [
+    '<code>lm(y ~ x, data = df)</code> fits a line. The response (y) goes on the LEFT of the ~.',
+    '<b>Slope</b> = predicted change in y for a 1-unit increase in x. <b>Intercept</b> = predicted y when x = 0.',
+    '<b>Residual</b> = actual − predicted. <b>R²</b> = % of variation in y explained by x. <b>Residual SE (sigma)</b> = typical prediction error.',
+    'Example: Balance = 247 + 6.05 × Income (Income in $1000s). Correlation alone ≠ causation!'
+  ],
+  qs: [
+    {t:'code', q:'Fit a linear model predicting Balance from Income.', code:'lm1 = lm(___, data = Credit)', o:['Income ~ Balance','Balance ~ Income','~Balance + Income','Balance = Income'], a:1, e:'The response (what you predict) goes on the left: Balance ~ Income.'},
+    {t:'mc', q:'Balance = 247 + 6.05 × Income (Income in $1000s). What does 6.05 mean?', o:['Balance is $6.05 on average','For each $1000 more income, predicted balance rises about $6.05','Income explains 6.05% of balance','The typical error is $6.05'], a:1, e:'That is the slope: the predicted change in Balance for a 1-unit ($1000) increase in Income.'},
+    {t:'mc', q:'Same model. What does 247 mean?', o:['Predicted balance for a cardholder with $0 income','The average income','The slope','R-squared'], a:0, e:'The intercept is the predicted y when x = 0, so $247 is the predicted balance at $0 income.'},
+    {t:'mc', q:'Predict Balance for Income = 100 ($100K) using Balance = 247 + 6.05 × Income.', o:['$352','$852','$605','$6,297'], a:1, e:'247 + 6.05 × 100 = 247 + 605 = $852.'},
+    {t:'mc', q:'A cardholder actually has a $1,000 balance, and the model predicted $852. What is the residual?', o:['−$148','$148','$1,852','$852'], a:1, e:'Residual = actual − predicted = 1000 − 852 = +$148. The model under-predicted.'},
+    {t:'mc', q:'R² = 0.21 for Balance ~ Income. Interpretation?', o:['Income causes 21% of balance','About 21% of the variation in Balance is explained by Income','Predictions are 21% accurate','The slope is 0.21'], a:1, e:'R² is the share of variation in y that the model explains. It says nothing about causation.'},
+    {t:'mc', q:'The residual standard error is about $407. What does that tell you?', o:['Our typical prediction error is about ±$407','The average balance is $407','The intercept is $407','407 people were sampled'], a:0, e:'Sigma (the residual SE) is the typical size of a residual: how far off predictions usually are.'},
+    {t:'code', q:'Get the intercept and slope from your model.', code:'___(lm1)', o:['coef','slope','summary_lm','favstats'], a:0, e:'coef(lm1) returns the fitted coefficients (intercept and slope). Pipe into round() to tidy them up.'}
+  ]
+},
+{
+  id: 'boot', icon: '🥾', title: 'Uncertainty & Bootstrap', sub: 'Lessons 8–9',
+  learn: [
+    'The <b>bootstrap</b> resamples your data <b>with replacement</b>, at the <b>same size N</b>, many times, and recomputes the statistic each time.',
+    'The sd of those bootstrapped estimates is the <b>standard error</b>: how much the estimate would bounce around from sample to sample.',
+    '95% CI ≈ estimate ± 2 × SE, or use <code>confint(boot, level = 0.95)</code> for the 2.5th to 97.5th percentiles.',
+    'A CI is about the <b>population parameter</b>, not individual people. It does NOT fix systematic bias.'
+  ],
+  qs: [
+    {t:'mc', q:'How does each bootstrap resample work?', o:['Sample N cases WITHOUT replacement','Sample N cases WITH replacement','Sample half the data','Use only the outliers'], a:1, e:'Same size N, with replacement. Some cases repeat and some get left out, which mimics sampling variability.'},
+    {t:'code', q:'Bootstrap the mean weekly volume 10,000 times.', code:'boot_vol = do(10000)*mean(~vol, data = ___(kroger))', o:['sample','resample','shuffle','bootstrap'], a:1, e:'resample() (from mosaic) draws a with-replacement sample of the same size.'},
+    {t:'code', q:'Get a 95% confidence interval from your bootstrap.', code:'___(boot_vol, level = 0.95)', o:['confint','ci95','quantile','favstats'], a:0, e:'confint() takes the 2.5th and 97.5th percentiles of the bootstrap distribution.'},
+    {t:'mc', q:'What is the standard error of an estimate?', o:['The sd of the raw data','The sd of the sampling distribution of the estimate','The mean of the residuals','The margin of error times 2'], a:1, e:'The SE measures how much the estimate itself would vary across repeated samples.'},
+    {t:'mc', q:'Estimate = 50, standard error = 3. Approximate 95% CI?', o:['(47, 53)','(44, 56)','(41, 59)','(50, 56)'], a:1, e:'Estimate ± 2 × SE = 50 ± 6 = (44, 56).'},
+    {t:'tf', q:'"95% CI for the proportion feeling depressed: 18.5%–22.1%" means 95% of Americans feel depressed on 18.5%–22.1% of days.', o:['True','False'], a:1, e:'False! This is the textbook "gotcha." The CI describes uncertainty about one population proportion, not the spread of individual people.'},
+    {t:'tf', q:'The margin of error protects you from bias caused by a bad sampling method.', o:['True','False'], a:1, e:'False. The margin of error only covers random sampling variability, not systematic (non-random) bias.'},
+    {t:'mc', q:'If you collect a much LARGER sample, what happens to the standard error?', o:['It gets bigger','It gets smaller','It stays the same','It becomes zero'], a:1, e:'More data means less sample-to-sample wobble, so the SE shrinks.'},
+    {t:'code', q:'Bootstrap a regression to get CIs for the intercept and slope.', code:'boot_lm = do(1000)*___(Balance ~ Income, data = resample(Credit))', o:['mean','lm','coef','prop'], a:1, e:'You can bootstrap a whole lm(), then use confint(boot_lm) to get intervals for each coefficient, sigma, and R².'}
+  ]
+},
+{
+  id: 'pval', icon: '🔎', title: 'p-values', sub: 'Lesson 10',
+  learn: [
+    '<b>Null hypothesis:</b> no effect, so chance alone explains the pattern.',
+    '<b>Test statistic:</b> a number summarizing the evidence (for example, 19 coin-toss wins out of 25).',
+    'Simulate the null with <code>do(10000)*nflip(n = 25, prob = 0.5)</code>, then see how often you get a result at least as extreme as yours.',
+    '<b>p-value</b> = P(a result at least this extreme | null is true). Small p = strong evidence against the null.'
+  ],
+  qs: [
+    {t:'mc', q:'Which is the correct definition of a p-value?', o:['The probability the null hypothesis is true','The probability of a test statistic at least as extreme as observed, IF the null is true','The size of the effect','1 minus the confidence level'], a:1, e:'A p-value assumes the null is true and asks how surprising your data would be. It is NOT the probability that the null is true.'},
+    {t:'mc', q:'The Patriots won 19 of 25 coin tosses. What is the null hypothesis?', o:['The Patriots cheat','Each toss is a fair 50/50, so the streak is luck','They win 76% of tosses','Coins are always biased'], a:1, e:'The null says "nothing special is going on": a fair coin, prob = 0.5.'},
+    {t:'code', q:'Simulate 25 fair coin tosses, 10,000 times.', code:'patriots_sim = do(10000)*nflip(n = 25, prob = ___)', o:['0.25','0.5','19','0.76'], a:1, e:'Under the null, each toss is fair: prob = 0.5.'},
+    {t:'code', q:'Compute the p-value from the simulation.', code:'sum(patriots_sim$nflip ___ 19) / 10000', o:['<','>=','==','!='], a:1, e:'"At least as extreme" means 19 or more wins, so use >= 19, then divide by the number of simulations.'},
+    {t:'mc', q:'The Patriots p-value was 0.006. What do you conclude?', o:['Luck easily explains it','A streak this extreme would be very rare with a fair coin, so there is strong evidence against the null','The null is proven true','The Patriots won 0.6% of tosses'], a:1, e:'Only 6 in 1,000 simulated fair-coin seasons were this extreme, so the null looks hard to believe.'},
+    {t:'mc', q:'The leukemia near nuclear plants study had p = 0.085. Using the 0.05 cutoff:', o:['Statistically significant','Not statistically significant; chance is a plausible explanation','Proves the plants cause cancer','Proves the plants are safe'], a:1, e:'0.085 > 0.05, so it is not significant. That does not PROVE there is no effect, though. It means chance is plausible.'},
+    {t:'tf', q:'A tiny p-value means the effect must be large and important.', o:['True','False'], a:1, e:'False. With huge samples, even tiny, unimportant effects can have tiny p-values. Check the effect size and the CI.'},
+    {t:'mc', q:'What is a test statistic?', o:['A numerical summary of the data that measures evidence against the null','The p-value','The sample size','The confidence level'], a:0, e:'For example, the number of wins or the number of cancer cases. Its value is compared with what the null predicts.'}
+  ]
+},
+{
+  id: 'large', icon: '🔔', title: 'Large-Sample Inference', sub: 'Lesson 11 · CLT',
+  learn: [
+    '<b>Central Limit Theorem:</b> with large N, sampling distributions look roughly normal, so estimate ± 2 SE works.',
+    'SE of a mean = <b>sd / √N</b>. SE of a proportion = <b>√(p̂(1 − p̂) / N)</b>.',
+    'Shortcuts: <code>t.test(~x, data = df)</code> for means and <code>prop.test()</code> for proportions. Read only the confidence interval part.',
+    'If a CI for a DIFFERENCE excludes 0, the difference is statistically significant.'
+  ],
+  qs: [
+    {t:'mc', q:'p̂ = 0.206 (IPAs), N = 344. Standard error ≈ ?', o:['0.022','0.206','0.044','0.60'], a:0, e:'√(0.206 × 0.794 / 344) = √0.000475 ≈ 0.022.'},
+    {t:'mc', q:'Using p̂ = 0.206 and SE = 0.022, the approximate 95% CI is:', o:['(0.184, 0.228)','(0.16, 0.25)','(0.20, 0.21)','(0.0, 0.41)'], a:1, e:'0.206 ± 2 × 0.022 = 0.206 ± 0.044 ≈ (0.16, 0.25).'},
+    {t:'mc', q:'Sample sd = 20, N = 100. SE of the sample mean?', o:['0.2','2','20','200'], a:1, e:'sd / √N = 20 / √100 = 20 / 10 = 2.'},
+    {t:'code', q:'Quick large-sample 95% CI for the mean hours of sleep.', code:'___(~SleepHrsNight, data = NHANES_sleep)', o:['prop.test','t.test','confint','mean.ci'], a:1, e:'t.test() gives a CLT-based CI for a mean. Ignore everything except the "95 percent confidence interval" line.'},
+    {t:'mc', q:'t.test(ped ~ IPA, data = beer) gives a 95% CI for the difference of (1.14, 1.47). Conclusion?', o:['No significant difference','A significant difference, because the CI excludes 0','The groups are identical','Cannot conclude anything'], a:1, e:'Zero is not a plausible difference, so the difference in average elasticity is statistically significant.'},
+    {t:'mc', q:'Which function gives a large-sample CI for a difference in PROPORTIONS?', o:['t.test()','prop.test()','lm()','favstats()'], a:1, e:'prop.test(arrest ~ emp1, data = recid, success = 0) applies the proportion SE formulas.'},
+    {t:'mc', q:'To cut the standard error in HALF, you need to multiply the sample size by:', o:['2','4','0.5','10'], a:1, e:'SE scales with 1/√N. Multiplying N by 4 multiplies √N by 2, so the SE is halved.'},
+    {t:'tf', q:'For large samples, bootstrap CIs and CLT-based (t.test) CIs usually come out very similar.', o:['True','False'], a:0, e:'True. The textbook shows they nearly match, so it basically does not matter which one you use.'}
+  ]
+},
+{
+  id: 'exp', icon: '🧪', title: 'Experiments & Causation', sub: 'Lesson 12',
+  learn: [
+    'A <b>confounder</b> affects the outcome Y AND is related to the predictor X, which creates a misleading association.',
+    '<b>Randomization</b> balances confounders, even ones you cannot measure, on average. That is why RCTs are the gold standard.',
+    'Other routes to causal evidence: <b>natural experiments</b>, <b>matching</b>, and <b>regression adjustment</b> (which only handles measured confounders).',
+    'Correlation ≠ causation, unless the comparison is balanced.'
+  ],
+  qs: [
+    {t:'mc', q:'Broccoli eaters have lower blood pressure, but wealthier people both eat more broccoli and have less stress. Wealth is a:', o:['Treatment','Confounder','Response variable','Residual'], a:1, e:'Wealth affects blood pressure (Y) and is related to broccoli eating (X), so it is a confounder.'},
+    {t:'mc', q:'Why do randomized experiments beat observational studies for causal claims?', o:['They have bigger samples','Randomization balances observed AND unobserved confounders on average','They never have variability','They do not need a control group'], a:1, e:'Random assignment makes the groups similar in every way on average, so the treatment is the only systematic difference.'},
+    {t:'mc', q:'Which is a natural experiment?', o:['A survey of coffee drinkers','A lottery that randomly decides which students get into a charter school','Comparing gym members to non-members','Asking people their income'], a:1, e:'Something outside the researcher (the lottery) randomly assigned the treatment. That is a natural experiment.'},
+    {t:'tf', q:'Multiple regression on observational data can fully adjust for confounders you never measured.', o:['True','False'], a:1, e:'False. Regression can only adjust for variables in the model. Unmeasured confounders can still bias the results.'},
+    {t:'mc', q:'What is a confounder, precisely?', o:['A variable that affects Y and is correlated with X','Any variable in the dataset','A variable with missing values','The intercept'], a:0, e:'Both conditions are needed: it influences the outcome AND is associated with the predictor.'},
+    {t:'mc', q:'Researchers sort patients into age groups, then randomize treatment WITHIN each age group. This is called:', o:['Blocking','Bootstrapping','Faceting','Filtering'], a:0, e:'Blocking groups similar units together before randomizing, which makes the comparison even more balanced.'},
+    {t:'mc', q:'Why give the control group a placebo?', o:['To save money','So expectations (the placebo effect) are the same in both groups','To increase sample size','It is not useful'], a:1, e:'If only the treated group knew they were treated, their expectations alone could change outcomes. A placebo balances that out.'},
+    {t:'mc', q:'Ice cream sales and drowning deaths are positively correlated. The best explanation?', o:['Ice cream causes drowning','Hot weather is a confounder driving both','Drowning causes ice cream sales','It is a math error'], a:1, e:'Summer heat increases both. It is a classic confounder example.'}
+  ]
+},
+{
+  id: 'group', icon: '🧩', title: 'Grouped Data & Interactions', sub: 'Lesson 14 · Days 21–24',
+  learn: [
+    'R turns categorical predictors into <b>dummy variables</b> (0/1). The <b>baseline</b> is the level that comes first alphabetically.',
+    'A categorical variable with <b>K levels</b> needs <b>K − 1</b> dummy variables.',
+    'Dummy coefficient = <b>offset</b>: how much higher or lower that group is compared with the baseline.',
+    '<b>Interaction</b> (x:z) = the effect of x depends on z, so each group gets its own slope. Interaction term = the change in slope.'
+  ],
+  qs: [
+    {t:'mc', q:'lm(vol ~ disp, data = kroger_dallas) where disp is "no" or "yes". Which level is the baseline?', o:['yes','no','Both','Neither'], a:1, e:'R picks the alphabetically first level, so "no" is the baseline and you get a dummy called dispyes.'},
+    {t:'mc', q:'A categorical variable has 12 levels (12 subjects). How many dummy variables go in the model?', o:['12','11','13','1'], a:1, e:'K − 1 = 11. One level is the baseline, which is absorbed into the intercept.'},
+    {t:'mc', q:'Balance = 480 + 397 × StudentYes. Predicted balance for a STUDENT?', o:['$480','$397','$877','$83'], a:2, e:'StudentYes = 1, so 480 + 397 × 1 = $877.'},
+    {t:'mc', q:'Same model. What does 397 mean?', o:['Average student balance','Students carry about $397 MORE balance than non-students','Non-student balance','The slope on Rating'], a:1, e:'A dummy coefficient is the offset relative to the baseline group (non-students).'},
+    {t:'code', q:'Fit a model where the effect of miles can differ by trim (an interaction).', code:'lm(price ~ miles1K + trim + miles1K___trim, data = sclass2011)', o:['+','*',':','~'], a:2, e:'The colon creates the interaction term. (Writing miles1K*trim would include both main effects AND the interaction.)'},
+    {t:'mc', q:'Price = 61123 − 311 × Miles1K + 29571 × AMG − 183 × Miles1K × AMG. What is the SLOPE for AMG cars?', o:['−311','−183','−494','29571'], a:2, e:'For AMG = 1, slope = −311 + (−183) = −494 per 1,000 miles. AMG cars lose value faster.'},
+    {t:'mc', q:'Same model. What is the INTERCEPT for AMG cars?', o:['61123','29571','90694','−183'], a:2, e:'61123 + 29571 = 90694. The AMG dummy shifts the whole line up.'},
+    {t:'mc', q:'A 95% CI for an interaction term is (−0.19, 0.69). What does that tell you?', o:['The slopes are significantly different','No significant difference in slopes, because the CI includes 0','The intercepts differ','The model is wrong'], a:1, e:'Zero is a plausible value for the change in slope, so you cannot conclude the groups have different slopes.'},
+    {t:'mc', q:'What does an interaction between x and z mean, in plain words?', o:['x and z are correlated','The effect of x on y depends on the value of z','z is a confounder','x causes z'], a:1, e:'Like biking: a high gear is hard uphill but fine on flat ground. The effect of the gear depends on the terrain.'}
+  ]
+},
+{
+  id: 'mlr', icon: '🏗️', title: 'Multiple Regression', sub: 'Lesson 15 · Day 26',
+  learn: [
+    'Add predictors with +: <code>lm(Balance ~ Income + Limit, data = Credit)</code>.',
+    'Each coefficient is a <b>partial relationship</b>: the change in y for a 1-unit change in that x, <b>holding the other predictors constant</b>.',
+    'Coefficients can change, or even flip sign, once you adjust for other variables. That is confounding in action.',
+    'Predict by plugging in every x. Read R² and sigma the same way as before.'
+  ],
+  qs: [
+    {t:'code', q:'Predict Balance from Income AND Limit.', code:'lm(Balance ~ Income ___ Limit, data = Credit)', o:['&',',','+','~'], a:2, e:'Separate multiple predictors with + in the formula.'},
+    {t:'mc', q:'Balance = −385 − 7.66 × Income + 0.26 × Limit. Interpret −7.66.', o:['Balance drops $7.66 per $1000 income, holding Limit constant','Income lowers Balance for everyone','Balance is −$7.66','Income explains −7.66%'], a:0, e:'In multiple regression, each slope is a partial effect, with the other predictors held constant.'},
+    {t:'mc', q:'Alone, Income had slope +6.05. Adjusting for Limit, it is −7.66. Why the flip?', o:['A coding error','Limit was confounding the Income–Balance relationship','Income became categorical','R² went down'], a:1, e:'Higher-income people get higher limits, which drives balances up. Once you hold Limit constant, the partial effect of Income is negative.'},
+    {t:'mc', q:'Use Balance = −385 − 7.66 × Income + 0.26 × Limit with Income = 50 and Limit = 5000.', o:['$532','$1,298','$915','−$385'], a:0, e:'−385 − 7.66(50) + 0.26(5000) = −385 − 383 + 1300 = $532.'},
+    {t:'mc', q:'R² went from 0.21 (Income only) to 0.87 (Income + Limit). Meaning?', o:['Income and Limit together explain about 87% of the variation in Balance','Predictions are 87% correct','Limit causes 87% of Balance','The slope is 0.87'], a:0, e:'The second model explains much more of the variation, and its typical error dropped from about ±$407 to ±$165.'},
+    {t:'mc', q:'Balance = −423 + 312 × StudentYes + 2.55 × Rating + 0.25 × Rating × StudentYes. Slope on Rating for STUDENTS?', o:['2.55','0.25','2.80','312'], a:2, e:'2.55 + 0.25 = 2.80 per rating point for students. Non-students get 2.55.'},
+    {t:'mc', q:'What does "holding all else constant" mean for a coefficient?', o:['The other variables are deleted','Compare cases with the same values of the other predictors','The coefficient never changes','Only use the intercept'], a:1, e:'The coefficient is the change in mean y when that one x moves by 1 and the other predictors stay put.'},
+    {t:'tf', q:'Adding another predictor to a linear model can never make R² go down.', o:['True','False'], a:0, e:'True. R² can only stay the same or go up when you add predictors. That is why a higher R² alone does not prove a predictor matters.'}
+  ]
+},
+{
+  id: 'models', icon: '🎯', title: 'Probability Models', sub: 'Lesson 17 · binom & norm',
+  learn: [
+    '<b>Binomial</b>: a fixed number n of independent yes/no trials, each with the same success probability p. Expected value = n × p.',
+    '<code>dbinom(k, size, prob)</code> = P(exactly k). <code>pbinom(k, size, prob)</code> = P(k or fewer).',
+    '<b>Normal</b>: symmetric, bell-shaped, thin tails. About 68% within 1 sd and 95% within 2 sd.',
+    '<code>pnorm(x, mean, sd)</code> = area to the LEFT of x. <code>qnorm(p, mean, sd)</code> = the cutoff value for area p.'
+  ],
+  qs: [
+    {t:'mc', q:'Which situation fits a BINOMIAL model?', o:['Heights of 50 students','Number of 20 customers who click an ad, each with a 10% chance','Time until a bus arrives','Average daily temperature'], a:1, e:'Fixed n = 20, yes/no outcomes, independent trials, same p = 0.10. That is binomial.'},
+    {t:'code', q:'P(EXACTLY 3 successes) in 10 trials with p = 0.2.', code:'___(3, size = 10, prob = 0.2)', o:['pbinom','dbinom','qbinom','pnorm'], a:1, e:'dbinom gives the probability of exactly k successes.'},
+    {t:'mc', q:'What does pbinom(3, size = 10, prob = 0.2) give?', o:['P(X = 3)','P(X ≤ 3)','P(X > 3)','P(X ≥ 3)'], a:1, e:'pbinom is cumulative: the probability of 3 OR FEWER successes.'},
+    {t:'code', q:'P(4 OR MORE successes) in 10 trials with p = 0.2.', code:'1 - pbinom(___, size = 10, prob = 0.2)', o:['4','3','10','0.2'], a:1, e:'P(X ≥ 4) = 1 − P(X ≤ 3), so you subtract pbinom(3, ...). This one trips up a LOT of people!'},
+    {t:'mc', q:'20 trials, p = 0.3. Expected number of successes?', o:['3','6','0.3','14'], a:1, e:'n × p = 20 × 0.3 = 6.'},
+    {t:'mc', q:'What does pnorm(70, mean = 60, sd = 5) return, approximately?', o:['0.50','0.84','0.977','0.025'], a:2, e:'70 is 2 sd above the mean. About 97.7% of the area is to the left of +2 sd.'},
+    {t:'code', q:'Find the 75th percentile (Q3) of sepal width, assuming it is normal.', code:'___(0.75, mean = 3.06, sd = 0.44)', o:['pnorm','qnorm','dnorm','quantile'], a:1, e:'qnorm goes from an area to a cutoff value. pnorm goes the other way, from a value to an area.'},
+    {t:'mc', q:'For a normal distribution, about what % of values fall within 2 standard deviations of the mean?', o:['50%','68%','95%','99.9%'], a:2, e:'The 68–95–99.7 rule: about 95% fall within ±2 sd. That is where the "± 2 SE" in confidence intervals comes from.'}
+  ]
+}
+];
+
+</script>
+<script>
+(function(){
+'use strict';
+const COLORS=['#e07a1f','#2f7fd8','#3fae49','#9b59d0','#e5484d','#14a3a3','#f4a300','#d64f9a','#5a67d8','#2e9e6b','#c2410c','#0e7490','#7c3aed'];
+const SHADES=['#b85f0f','#1f5fa8','#2e8a37','#7a3fae','#b8343a','#0d7b7b','#c48200','#a8397a','#3f4bb0','#1f7a50','#9a330a','#0b5a6e','#5b21b6'];
+const OFFS=[0,70,100,70,0,-70,-100,-70];
+const LESSON_LEN=8, HEARTS=3;
+const PRAISE=['Nice!','Awesome!','You got it!','Correct!','Nailed it!','Great job!','Exactly!','That\'s right!'];
+
+/* ---------- storage (safe) ---------- */
+const KEY='statlingo_v1'; let mem=null;
+function load(){try{const s=localStorage.getItem(KEY);if(s)return JSON.parse(s);}catch(e){} return mem;}
+function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+let S=load()||{xp:0,streak:0,last:null,goal:30,dayXP:0,day:null,done:{},mistakes:[],unlockAll:false,right:0,total:0,learned:{}};
+if(S.day!==today()){S.dayXP=0;S.day=today();}
+if(S.last && S.last!==today() && S.last!==yesterday()){S.streak=0;}
+save();
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const qid=(u,i)=>u+':'+i;
+function findQ(id){const [u,i]=id.split(':');const U=UNITS.find(x=>x.id===u);return U?Object.assign({uid:u,id:id},U.qs[+i]):null;}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1800);}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));$('nav').style.display=(id==='home'||id==='profile')?'flex':'none';window.scrollTo(0,0);}
+function unlocked(i){if(S.unlockAll||i===0)return true;return (S.done[UNITS[i-1].id]||0)>0;}
+function crowns(){return UNITS.reduce((a,u)=>a+Math.min(S.done[u.id]||0,3),0);}
+
+/* ---------- home ---------- */
+function renderHome(){
+  $('sStreak').textContent=S.streak; $('sXP').textContent=S.xp;
+  $('goalTxt').textContent=Math.min(S.dayXP,S.goal)+' / '+S.goal+' XP';
+  $('goalBar').style.width=Math.min(100,S.dayXP/S.goal*100)+'%';
+  const firstOpen=UNITS.findIndex((u,i)=>unlocked(i)&&!(S.done[u.id]));
+  const allDone=UNITS.every(u=>S.done[u.id]);
+  $('greet').textContent=allDone?'Course complete! 🎓':(S.xp===0?'Hey, data scientist!':(S.dayXP>=S.goal?'Daily goal crushed! 🎉':'Welcome back!'));
+  $('heroMsg').textContent=allDone?'Go for gold crowns 👑 or take on the Final Boss.':(S.xp===0?'Tap the glowing unit to start. Every lesson is about 2 minutes.':(firstOpen>=0?'Up next: '+UNITS[firstOpen].title+'.':'Keep that streak alive!'));
+  const mc=S.mistakes.length; $('mCount').textContent=mc?'('+mc+')':''; $('qMistakes').disabled=!mc;
+  const p=$('path'); p.innerHTML='';
+  UNITS.forEach((u,i)=>{
+    const lab=document.createElement('div'); lab.className='unit-label'; lab.style.background=COLORS[i%COLORS.length]; lab.style.boxShadow='0 4px 0 '+SHADES[i%SHADES.length];
+    lab.innerHTML='<div>Unit '+(i+1)+': '+esc(u.title)+'<small>'+esc(u.sub)+'</small></div><span>'+u.icon+'</span>'; p.appendChild(lab);
+    const row=document.createElement('div'); row.className='node-row'; row.style.transform='translateX('+OFFS[i%OFFS.length]+'px)';
+    const wrap=document.createElement('div');
+    const b=document.createElement('button'); b.className='node'; const open=unlocked(i); const n=S.done[u.id]||0;
+    b.style.background=COLORS[i%COLORS.length]; b.style.boxShadow='0 6px 0 '+SHADES[i%SHADES.length];
+    if(!open)b.classList.add('locked'); if(i===firstOpen)b.classList.add('current');
+    b.innerHTML=open?(n>=3?'👑':(n?'⭐':u.icon)):'🔒';
+    if(n) b.innerHTML+='<span class="crowns">'+Math.min(n,3)+'/3</span>';
+    b.onclick=()=>open?openSheet(i):toast('Finish Unit '+i+' to unlock this one!');
+    b.setAttribute('aria-label',u.title);
+    const t=document.createElement('div'); t.className='node-title'; t.textContent=u.title;
+    wrap.appendChild(b); wrap.appendChild(t); row.appendChild(wrap); p.appendChild(row);
+  });
+}
+
+function openSheet(i){
+  const u=UNITS[i]; const n=S.done[u.id]||0;
+  $('sheet').innerHTML='<h3>'+u.icon+' '+esc(u.title)+'</h3><div class="sub">'+esc(u.sub)+'</div>'+
+   '<div class="meta"><span class="pill">'+u.qs.length+' questions</span><span class="pill">'+(n>=3?'👑 Gold':'Level '+Math.min(n+1,3)+' of 3')+'</span><span class="pill">+'+(LESSON_LEN*10)+' XP max</span></div>'+
+   '<button class="btn blue" id="shLearn">📖 Learn the key ideas</button><button class="btn" id="shGo">'+(n?'Practice again':'Start lesson')+'</button><button class="btn ghost" id="shX">Close</button>';
+  $('backdrop').classList.add('show');
+  $('shLearn').onclick=()=>{closeSheet();startLearn(i);};
+  $('shGo').onclick=()=>{closeSheet(); if(!S.learned[u.id]) startLearn(i,true); else startUnit(i);};
+  $('shX').onclick=closeSheet;
+}
+function closeSheet(){$('backdrop').classList.remove('show');}
+$('backdrop').onclick=e=>{if(e.target.id==='backdrop')closeSheet();};
+
+/* ---------- learn cards ---------- */
+let L=null;
+function startLearn(i,thenLesson){L={i:i,k:0,then:!!thenLesson};show('learn');renderLearn();}
+function renderLearn(){
+  const u=UNITS[L.i]; $('learnTitle').textContent=u.icon+' '+u.title;
+  $('learnNum').textContent='KEY IDEA '+(L.k+1)+' OF '+u.learn.length;
+  $('learnTip').innerHTML=u.learn[L.k];
+  $('learnDots').innerHTML=u.learn.map((_,j)=>'<i class="'+(j<=L.k?'on':'')+'"></i>').join('');
+  $('learnNext').textContent=L.k<u.learn.length-1?'Next':(L.then?'Start lesson →':'Got it!');
+}
+$('learnNext').onclick=()=>{const u=UNITS[L.i]; if(L.k<u.learn.length-1){L.k++;renderLearn();return;} S.learned[u.id]=1;save(); if(L.then)startUnit(L.i); else {show('home');renderHome();}};
+$('learnX').onclick=()=>{show('home');renderHome();};
+
+/* ---------- lesson engine ---------- */
+let G=null;
+function makeQueue(ids){return ids.map(id=>findQ(id)).filter(Boolean);}
+function startUnit(i){const u=UNITS[i]; const ids=shuffle(u.qs.map((_,k)=>qid(u.id,k))).slice(0,LESSON_LEN); begin(makeQueue(ids),{type:'unit',unit:u.id,label:u.title});}
+function startMix(){const done=UNITS.filter((u,i)=>unlocked(i)); const pool=[]; done.forEach(u=>u.qs.forEach((_,k)=>pool.push(qid(u.id,k)))); begin(makeQueue(shuffle(pool).slice(0,10)),{type:'mix',label:'Quick mix'});}
+function startFinal(){const pool=[]; UNITS.forEach(u=>{shuffle(u.qs.map((_,k)=>qid(u.id,k))).slice(0,2).forEach(x=>pool.push(x));}); begin(makeQueue(shuffle(pool).slice(0,20)),{type:'final',label:'Final boss',hearts:5});}
+function startMistakes(){begin(makeQueue(shuffle(S.mistakes).slice(0,10)),{type:'mistakes',label:'Fix mistakes'});}
+
+function begin(queue,meta){
+  if(!queue.length){toast('Nothing to practice here yet!');return;}
+  G={queue:queue,meta:meta,base:queue.length,cleared:0,hearts:meta.hearts||HEARTS,maxHearts:meta.hearts||HEARTS,xp:0,right:0,answered:0,combo:0,best:0,cur:null,sel:null,checked:false,firstTry:{}};
+  show('lesson'); next();
+}
+function next(){
+  if(!G.queue.length){finish(true);return;}
+  G.cur=G.queue.shift(); G.sel=null; G.checked=false;
+  const q=G.cur;
+  $('prog').style.width=(G.cleared/G.base*100)+'%';
+  $('hearts').textContent='❤️ '+G.hearts;
+  $('redoTag').innerHTML=G.firstTry[q.id]===false?'<span class="redo-tag">↻ PREVIOUS MISTAKE</span>':'';
+  $('qKind').textContent=q.t==='code'?'Complete the R code':(q.t==='tf'?'True or false?':'Choose the best answer');
+  $('qText').textContent=q.q;
+  $('combo').textContent=G.combo>=3?'🔥 '+G.combo+' in a row':'';
+  $('qCode').innerHTML=q.code?'<div class="codebox" id="cbox">'+renderCode(q.code,null)+'</div>':'';
+  const order=q.t==='tf'?q.o.map((_,k)=>k):shuffle(q.o.map((_,k)=>k));
+  G.order=order;
+  $('opts').innerHTML=order.map((k,pos)=>'<button class="opt'+(q.t==='code'?' code-opt':'')+'" data-k="'+k+'"><span class="k">'+(pos+1)+'</span><span>'+esc(q.o[k])+'</span></button>').join('');
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(+b.dataset.k));
+  $('footer').className='footer'; $('fb').innerHTML=''; const cb=$('checkBtn'); cb.textContent='Check'; cb.className='btn green'; cb.disabled=true;
+}
+function renderCode(code,fill){
+  const parts=String(code).split('___');
+  return parts.map(esc).join(fill==null?'<span class="blank">&nbsp;?&nbsp;</span>':'<span class="blank filled">'+esc(fill)+'</span>');
+}
+function pick(k){
+  if(G.checked)return; G.sel=k;
+  document.querySelectorAll('.opt').forEach(b=>b.classList.toggle('sel',+b.dataset.k===k));
+  if(G.cur.code)$('cbox').innerHTML=renderCode(G.cur.code,G.cur.o[k]);
+  $('checkBtn').disabled=false;
+}
+function check(){
+  const q=G.cur, ok=G.sel===q.a; G.checked=true; G.answered++;
+  document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;const k=+b.dataset.k;b.classList.remove('sel');if(k===q.a)b.classList.add('right');else if(k===G.sel)b.classList.add('wrong');});
+  if(q.code)$('cbox').innerHTML=renderCode(q.code,q.o[q.a]);
+  S.total++;
+  if(ok){
+    G.right++; S.right++; G.combo++; G.best=Math.max(G.best,G.combo); G.cleared++;
+    const gain=10+(G.combo>=5?5:0); G.xp+=gain;
+    if(G.firstTry[q.id]===undefined)G.firstTry[q.id]=true;
+    if(G.meta.type==='mistakes'||G.firstTry[q.id]===false){S.mistakes=S.mistakes.filter(x=>x!==q.id);}
+    $('footer').className='footer ok';
+    $('fb').innerHTML='<div class="fb-title">✅ '+PRAISE[Math.floor(Math.random()*PRAISE.length)]+(G.combo>=5?' <span style="font-size:14px">+5 combo bonus</span>':'')+'</div><div class="fb-exp">'+esc(q.e)+'</div>';
+  }else{
+    G.combo=0; G.hearts--; G.firstTry[q.id]=false;
+    if(!S.mistakes.includes(q.id))S.mistakes.push(q.id);
+    G.queue.push(q); // Duolingo-style: missed questions come back
+    const h=$('hearts'); h.textContent='❤️ '+G.hearts; h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake');
+    $('footer').className='footer bad';
+    $('fb').innerHTML='<div class="fb-title">❌ Not quite</div><div class="fb-ans">Correct answer: <span class="'+(q.t==='code'?'mono':'')+'">'+esc(q.o[q.a])+'</span></div><div class="fb-exp">'+esc(q.e)+'</div>';
+  }
+  $('prog').style.width=(G.cleared/G.base*100)+'%';
+  save();
+  const cb=$('checkBtn'); cb.disabled=false; cb.textContent='Continue'; cb.className='btn '+(ok?'green':'red');
+}
+$('checkBtn').onclick=()=>{ if(!G.checked){ if(G.sel!=null)check(); return; } if(G.hearts<=0){finish(false);return;} next(); };
+$('lessonX').onclick=()=>{ if(confirmQuit())  { show('home'); renderHome(); } };
+function confirmQuit(){ return G.answered===0 || window.confirm('Quit this lesson? You will lose this lesson\'s XP.'); }
+
+function finish(passed){
+  const acc=G.answered?Math.round(G.right/G.answered*100):0;
+  let bonus=0;
+  if(passed){
+    const perfect=Object.values(G.firstTry).every(v=>v);
+    if(perfect){bonus=10;}
+    G.xp+=bonus;
+    S.xp+=G.xp; S.dayXP+=G.xp;
+    if(S.last!==today()){S.streak=(S.last===yesterday()?S.streak:0)+1;S.last=today();}
+    if(G.meta.type==='unit')S.done[G.meta.unit]=(S.done[G.meta.unit]||0)+1;
+    save();
+    $('resTitle').textContent=G.meta.type==='final'?'Boss defeated! 🏆':(perfect?'Perfect lesson! 🌟':'Lesson complete!');
+    $('resSub').textContent=(perfect?'No mistakes. +10 XP perfect bonus. ':'')+(S.dayXP>=S.goal?'Daily goal reached 🎯. ':'')+'🔥 '+S.streak+'-day streak';
+    $('rXP').textContent='+'+G.xp; $('rAcc').textContent=acc+'%'; $('rCombo').textContent=G.best;
+    $('resRetry').style.display='none'; $('resBtn').textContent='Continue'; $('resBtn').className='btn';
+    $('resMascot').classList.remove('happy'); void $('resMascot').offsetWidth; $('resMascot').classList.add('happy');
+    confetti();
+  }else{
+    $('resTitle').textContent='Out of hearts 💔';
+    $('resSub').textContent='No worries, mistakes are how you learn. Your missed questions were saved to "Fix mistakes."';
+    $('rXP').textContent='+0'; $('rAcc').textContent=acc+'%'; $('rCombo').textContent=G.best;
+    $('resRetry').style.display='block'; $('resBtn').textContent='Back to path'; $('resBtn').className='btn ghost'; $('resRetry').className='btn';
+    save();
+  }
+  show('result');
+}
+$('resBtn').onclick=()=>{show('home');renderHome();};
+$('resRetry').onclick=()=>{const m=G.meta; if(m.type==='unit')startUnit(UNITS.findIndex(u=>u.id===m.unit)); else if(m.type==='final')startFinal(); else if(m.type==='mistakes')startMistakes(); else startMix();};
+
+function confetti(){const c=$('confetti');c.innerHTML='';const cols=['#e07a1f','#2f7fd8','#3fae49','#f4b400','#e5484d','#9b59d0'];for(let i=0;i<70;i++){const e=document.createElement('i');e.style.left=Math.random()*100+'vw';e.style.background=cols[i%cols.length];e.style.animationDuration=(1.6+Math.random()*1.6)+'s';e.style.animationDelay=(Math.random()*.4)+'s';c.appendChild(e);}setTimeout(()=>c.innerHTML='',3600);}
+
+/* keyboard: 1-4 to pick, Enter to check/continue */
+document.addEventListener('keydown',e=>{ if(!$('lesson').classList.contains('active'))return; const n=parseInt(e.key,10); if(n>=1&&n<=(G.order||[]).length&&!G.checked){pick(G.order[n-1]);} if(e.key==='Enter'){$('checkBtn').click();} });
+
+/* ---------- quick actions ---------- */
+$('qMistakes').onclick=startMistakes;
+$('qMix').onclick=startMix;
+$('qFinal').onclick=()=>{const ok=S.unlockAll||UNITS.every(u=>S.done[u.id]); if(!ok){ if(window.confirm('The Final Boss pulls from ALL 13 units, 20 questions, 5 hearts. You haven\'t finished every unit yet. Fight anyway?')) startFinal(); } else startFinal();};
+
+/* ---------- profile ---------- */
+function renderProfile(){
+  $('pStreak').textContent=S.streak; $('pXP').textContent=S.xp; $('pAcc').textContent=S.total?Math.round(S.right/S.total*100)+'%':'–'; $('pCrowns').textContent=crowns()+'/'+(UNITS.length*3);
+  $('uList').innerHTML=UNITS.map(u=>{const n=S.done[u.id]||0;return '<div class="u"><span>'+u.icon+' '+esc(u.title)+'</span><span class="badge'+(n>=3?' gold':'')+'">'+(n>=3?'👑 Gold':(n?'⭐ '+n+'/3':'Not started'))+'</span></div>';}).join('');
+  $('swUnlock').classList.toggle('on',!!S.unlockAll); $('goalSel').value=String(S.goal);
+}
+$('swUnlock').onclick=()=>{S.unlockAll=!S.unlockAll;save();renderProfile();toast(S.unlockAll?'All units unlocked 🔓':'Path mode back on');};
+$('goalSel').onchange=e=>{S.goal=+e.target.value;save();toast('Daily goal: '+S.goal+' XP');};
+$('resetBtn').onclick=()=>{if(window.confirm('Reset ALL progress, XP and streak?')){S={xp:0,streak:0,last:null,goal:S.goal,dayXP:0,day:today(),done:{},mistakes:[],unlockAll:false,right:0,total:0,learned:{}};save();renderProfile();toast('Progress reset');}};
+
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('on',x===b)); const go=b.dataset.go; show(go); if(go==='home')renderHome(); else renderProfile();});
+
+renderHome();
+window.__SL={UNITS:UNITS,state:()=>S};
+})();
+</script>
+</body>
+</html>
